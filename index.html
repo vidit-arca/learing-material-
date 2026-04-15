@@ -1,0 +1,2151 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="slides-format" content="viewport" />
+  <title>Large Language Models (LLMs)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700;900&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+        --color-bg: #080818;
+        --color-bg-deep: #04040f;
+        --color-surface: #0f0f2a;
+        --color-text: #e2e8f0;
+        --color-text-secondary: #a0aec0;
+        --color-text-muted: #718096;
+        --color-accent-1: #7c3aed;
+        --color-accent-2: #06b6d4;
+        --color-accent-3: #a78bfa;
+        --color-glass-bg: rgba(255, 255, 255, 0.05);
+        --color-glass-border: rgba(255, 255, 255, 0.09);
+        --color-vignette: rgba(0, 0, 0, 0.5);
+        --font-display: "Instrument Serif", Georgia, serif;
+        --font-body: "Inter", sans-serif;
+      }
+    </style>
+  <style>
+    :root {
+      --color-bg: #080818;
+      --color-text: #e2e8f0;
+      --glow-color-rgb: 124, 58, 237;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      background: var(--color-bg);
+      margin: 0;
+    }
+
+    body {
+      font-family: "Inter", sans-serif;
+      color: var(--color-text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--color-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.95);
+      transition:
+        opacity 0.7s ease,
+        transform 0.7s ease;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: all;
+    }
+
+    .slide>.content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1100px;
+      padding: clamp(1.5rem, 4vw, 4rem);
+    }
+
+    .nav-controls {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      padding: 10px 24px;
+      border-radius: 40px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .nav-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: rgba(124, 58, 237, 0.2);
+      color: #a78bfa;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.3s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(124, 58, 237, 0.4);
+    }
+
+    .slide-dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .slide-dots .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      cursor: pointer;
+      transition:
+        background 0.3s,
+        transform 0.3s;
+    }
+
+    .slide-dots .dot.active {
+      background: #7c3aed;
+      transform: scale(1.3);
+    }
+
+    .slide-counter {
+      font-size: 0.75rem;
+      color: #718096;
+      min-width: 40px;
+      text-align: center;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    /* Glows */
+    .text-glow {
+      text-shadow:
+        0 0 20px rgba(124, 58, 237, 0.6),
+        0 0 40px rgba(124, 58, 237, 0.25);
+    }
+
+    .stat-glow {
+      text-shadow:
+        0 0 30px rgba(6, 182, 212, 0.7),
+        0 0 60px rgba(6, 182, 212, 0.3);
+    }
+
+    @keyframes glow-pulse {
+
+      0%,
+      100% {
+        text-shadow:
+          0 0 20px rgba(124, 58, 237, 0.5),
+          0 0 40px rgba(124, 58, 237, 0.2);
+      }
+
+      50% {
+        text-shadow:
+          0 0 35px rgba(124, 58, 237, 0.9),
+          0 0 70px rgba(124, 58, 237, 0.4);
+      }
+    }
+
+    .glow-pulse {
+      animation: glow-pulse 3s ease-in-out infinite;
+    }
+
+    /* Blobs */
+    @keyframes float-slow {
+      0% {
+        transform: translate(0, 0) scale(1);
+      }
+
+      25% {
+        transform: translate(60px, -50px) scale(1.12);
+      }
+
+      50% {
+        transform: translate(-40px, 40px) scale(0.9);
+      }
+
+      75% {
+        transform: translate(50px, 20px) scale(1.08);
+      }
+
+      100% {
+        transform: translate(0, 0) scale(1);
+      }
+    }
+
+    @keyframes float-drift {
+      0% {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+      }
+
+      33% {
+        transform: translate(-50px, -60px) scale(1.15) rotate(3deg);
+      }
+
+      66% {
+        transform: translate(40px, 30px) scale(0.88) rotate(-2deg);
+      }
+
+      100% {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-14px);
+      }
+    }
+
+    .gradient-mesh {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      animation: float-slow 10s ease-in-out infinite;
+    }
+
+    .blob:nth-child(2) {
+      animation: float-drift 14s ease-in-out infinite;
+    }
+
+    .blob:nth-child(3) {
+      animation: float-slow 18s ease-in-out infinite reverse;
+    }
+
+    /* Noise + vignette */
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 256px;
+      opacity: 0.035;
+      mix-blend-mode: overlay;
+    }
+
+    .slide::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center,
+          transparent 50%,
+          var(--color-vignette) 100%);
+    }
+
+    /* Bar fill */
+    .bar-track {
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 8px;
+      height: 28px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      width: 0%;
+      transition: width 0.8s ease;
+    }
+
+    .bar-label {
+      font-size: 0.78rem;
+      color: #a0aec0;
+      margin-bottom: 4px;
+    }
+
+    .bar-value {
+      font-size: 0.78rem;
+      color: #a78bfa;
+      font-weight: 600;
+      margin-top: 3px;
+      text-align: right;
+    }
+
+    /* Deco shapes */
+    @keyframes spin-slow {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .deco-hex {
+      position: absolute;
+      border: 1.5px solid rgba(124, 58, 237, 0.2);
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    /* Grid card hover */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition:
+        transform 0.3s ease,
+        box-shadow 0.3s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(124, 58, 237, 0.2);
+    }
+
+    .accent-border {
+      border-left: 4px solid #7c3aed;
+    }
+
+    .accent-border-2 {
+      border-left: 4px solid #06b6d4;
+    }
+
+    .accent-border-3 {
+      border-left: 4px solid #a78bfa;
+    }
+
+    /* Tag/badge */
+    .badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Timeline */
+    .tl-line {
+      position: absolute;
+      left: 18px;
+      top: 24px;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg, #7c3aed 0%, #06b6d4 100%);
+    }
+
+    .tl-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #7c3aed;
+      box-shadow: 0 0 10px rgba(124, 58, 237, 0.7);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="mouse-spotlight" style="position: fixed; inset: 0; z-index: 99; pointer-events: none"></div>
+
+  <div class="deck">
+    <!-- SLIDE 1: TITLE -->
+    <div class="slide slide-1 active" data-slide="1">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 520px;
+              height: 520px;
+              top: -120px;
+              right: -100px;
+              background: #7c3aed;
+              opacity: 0.15;
+            "></div>
+        <div class="blob" style="
+              width: 340px;
+              height: 340px;
+              bottom: -80px;
+              left: -60px;
+              background: #06b6d4;
+              opacity: 0.12;
+            "></div>
+        <div class="blob" style="
+              width: 220px;
+              height: 220px;
+              top: 45%;
+              left: 18%;
+              background: #a78bfa;
+              opacity: 0.1;
+            "></div>
+      </div>
+      <canvas class="particle-canvas" style="position: absolute; inset: 0; z-index: 1"></canvas>
+      <!-- Deco shapes -->
+      <div class="deco-hex" style="
+            width: 120px;
+            height: 120px;
+            top: 12%;
+            left: 8%;
+            transform: rotate(15deg);
+            animation: spin-slow 25s linear infinite;
+          "></div>
+      <div class="deco-hex" style="
+            width: 70px;
+            height: 70px;
+            bottom: 18%;
+            right: 12%;
+            transform: rotate(-20deg);
+            animation: spin-slow 18s linear infinite reverse;
+          "></div>
+      <div class="content text-center">
+        <div style="
+              font-size: 90px;
+              margin-bottom: 16px;
+              animation: float 3s ease-in-out infinite;
+            " class="reveal">
+          🤖
+        </div>
+        <div class="badge reveal" style="
+              background: rgba(124, 58, 237, 0.2);
+              color: #a78bfa;
+              border: 1px solid rgba(124, 58, 237, 0.35);
+              margin-bottom: 16px;
+            ">
+          Artificial Intelligence
+        </div>
+        <h1 class="font-display reveal glow-pulse" style="
+              font-size: clamp(2.8rem, 6.5vw, 5.2rem);
+              font-weight: 900;
+              background: linear-gradient(135deg, #a78bfa, #06b6d4, #7c3aed);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              line-height: 1.1;
+              margin-bottom: 16px;
+            ">
+          Large Language<br />Models
+        </h1>
+        <p class="reveal" style="
+              font-size: clamp(0.9rem, 1.5vw, 1.2rem);
+              color: #718096;
+              letter-spacing: 6px;
+              text-transform: uppercase;
+            ">
+          Understanding the Future of AI
+        </p>
+        <div class="reveal" style="
+              display: flex;
+              justify-content: center;
+              gap: 32px;
+              margin-top: 28px;
+            ">
+          <div style="text-align: center">
+            <div style="font-size: 1.5rem; font-weight: 800; color: #06b6d4" class="stat-glow">
+              1T+
+            </div>
+            <div style="
+                  font-size: 0.7rem;
+                  color: #718096;
+                  text-transform: uppercase;
+                  letter-spacing: 2px;
+                ">
+              Parameters
+            </div>
+          </div>
+          <div style="width: 1px; background: rgba(255, 255, 255, 0.1)"></div>
+          <div style="text-align: center">
+            <div style="font-size: 1.5rem; font-weight: 800; color: #a78bfa" class="text-glow">
+              180B+
+            </div>
+            <div style="
+                  font-size: 0.7rem;
+                  color: #718096;
+                  text-transform: uppercase;
+                  letter-spacing: 2px;
+                ">
+              Training Tokens
+            </div>
+          </div>
+          <div style="width: 1px; background: rgba(255, 255, 255, 0.1)"></div>
+          <div style="text-align: center">
+            <div style="font-size: 1.5rem; font-weight: 800; color: #7c3aed" class="text-glow">
+              2017
+            </div>
+            <div style="
+                  font-size: 0.7rem;
+                  color: #718096;
+                  text-transform: uppercase;
+                  letter-spacing: 2px;
+                ">
+              Transformer Birth
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: WHAT IS AN LLM -->
+    <div class="slide slide-2" data-slide="2">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 380px;
+              height: 380px;
+              top: -90px;
+              right: -70px;
+              background: #7c3aed;
+              opacity: 0.09;
+            "></div>
+        <div class="blob" style="
+              width: 260px;
+              height: 260px;
+              bottom: -60px;
+              left: -40px;
+              background: #06b6d4;
+              opacity: 0.07;
+            "></div>
+      </div>
+      <div class="content">
+        <div class="reveal" style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              margin-bottom: 6px;
+            ">
+          <div class="badge" style="
+                background: rgba(6, 182, 212, 0.15);
+                color: #06b6d4;
+                border: 1px solid rgba(6, 182, 212, 0.3);
+              ">
+            Definition
+          </div>
+        </div>
+        <h2 class="font-display reveal" style="
+              font-size: clamp(2rem, 4vw, 3rem);
+              font-weight: 700;
+              background: linear-gradient(90deg, #a78bfa, #06b6d4);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              margin-bottom: 24px;
+            ">
+          What is a Large Language Model?
+        </h2>
+        <div style="
+              display: grid;
+              grid-template-columns: 1.1fr 0.9fr;
+              gap: 24px;
+              align-items: start;
+            ">
+          <div>
+            <div class="glass-card reveal" style="margin-bottom: 16px">
+              <p style="font-size: 1.05rem; color: #a0aec0; line-height: 1.7">
+                A
+                <strong style="color: #a78bfa">Large Language Model (LLM)</strong>
+                is a deep learning AI system trained on massive text datasets,
+                capable of understanding and generating human-like language
+                with remarkable fluency and contextual accuracy.
+              </p>
+            </div>
+            <div class="glass-card reveal" style="margin-bottom: 16px; border-left: 3px solid #7c3aed">
+              <div style="
+                    font-size: 0.75rem;
+                    color: #a78bfa;
+                    text-transform: uppercase;
+                    letter-spacing: 2px;
+                    margin-bottom: 6px;
+                  ">
+                Architecture
+              </div>
+              <p style="font-size: 0.9rem; color: #a0aec0; line-height: 1.6">
+                Built on the
+                <strong style="color: #e2e8f0">Transformer architecture</strong>
+                (2017, Google), using
+                <strong style="color: #e2e8f0">self-attention mechanisms</strong>
+                to weigh contextual relationships between tokens across entire
+                sequences.
+              </p>
+            </div>
+            <div class="glass-card reveal" style="border-left: 3px solid #06b6d4">
+              <div style="
+                    font-size: 0.75rem;
+                    color: #06b6d4;
+                    text-transform: uppercase;
+                    letter-spacing: 2px;
+                    margin-bottom: 6px;
+                  ">
+                Scale
+              </div>
+              <p style="font-size: 0.9rem; color: #a0aec0; line-height: 1.6">
+                Modern LLMs contain
+                <strong style="color: #e2e8f0">billions to trillions of parameters</strong>
+                trained on petabytes of text — books, code, web pages, and
+                scientific papers.
+              </p>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <div style="
+                  font-size: 0.75rem;
+                  color: #718096;
+                  text-transform: uppercase;
+                  letter-spacing: 2px;
+                  margin-bottom: 2px;
+                " class="reveal">
+              Key Components
+            </div>
+            <div class="reveal" style="display: flex; align-items: flex-start; gap: 12px">
+              <div style="
+                    width: 36px;
+                    height: 36px;
+                    background: rgba(124, 58, 237, 0.2);
+                    border-radius: 8px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    font-size: 1.1rem;
+                  ">
+                🔤
+              </div>
+              <div>
+                <div style="font-size: 0.88rem; font-weight: 600; color: #e2e8f0">
+                  Tokenization
+                </div>
+                <div style="font-size: 0.78rem; color: #718096">
+                  Text split into sub-word units (tokens)
+                </div>
+              </div>
+            </div>
+            <div class="reveal" style="display: flex; align-items: flex-start; gap: 12px">
+              <div style="
+                    width: 36px;
+                    height: 36px;
+                    background: rgba(6, 182, 212, 0.2);
+                    border-radius: 8px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    font-size: 1.1rem;
+                  ">
+                🧠
+              </div>
+              <div>
+                <div style="font-size: 0.88rem; font-weight: 600; color: #e2e8f0">
+                  Self-Attention
+                </div>
+                <div style="font-size: 0.78rem; color: #718096">
+                  Weighs token relationships at each layer
+                </div>
+              </div>
+            </div>
+            <div class="reveal" style="display: flex; align-items: flex-start; gap: 12px">
+              <div style="
+                    width: 36px;
+                    height: 36px;
+                    background: rgba(167, 139, 250, 0.2);
+                    border-radius: 8px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    font-size: 1.1rem;
+                  ">
+                📐
+              </div>
+              <div>
+                <div style="font-size: 0.88rem; font-weight: 600; color: #e2e8f0">
+                  Positional Encoding
+                </div>
+                <div style="font-size: 0.78rem; color: #718096">
+                  Injects sequence-order awareness
+                </div>
+              </div>
+            </div>
+            <div class="reveal" style="display: flex; align-items: flex-start; gap: 12px">
+              <div style="
+                    width: 36px;
+                    height: 36px;
+                    background: rgba(124, 58, 237, 0.2);
+                    border-radius: 8px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    font-size: 1.1rem;
+                  ">
+                ⚙️
+              </div>
+              <div>
+                <div style="font-size: 0.88rem; font-weight: 600; color: #e2e8f0">
+                  Feed-Forward Layers
+                </div>
+                <div style="font-size: 0.78rem; color: #718096">
+                  Non-linear pattern learning per layer
+                </div>
+              </div>
+            </div>
+            <div class="reveal" style="display: flex; align-items: flex-start; gap: 12px">
+              <div style="
+                    width: 36px;
+                    height: 36px;
+                    background: rgba(6, 182, 212, 0.2);
+                    border-radius: 8px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    font-size: 1.1rem;
+                  ">
+                🎯
+              </div>
+              <div>
+                <div style="font-size: 0.88rem; font-weight: 600; color: #e2e8f0">
+                  Pre-training + Fine-tuning
+                </div>
+                <div style="font-size: 0.78rem; color: #718096">
+                  General → task-specific adaptation
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: TYPES OF LLMs -->
+    <div class="slide slide-3" data-slide="3">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 400px;
+              height: 400px;
+              top: -80px;
+              left: -80px;
+              background: #06b6d4;
+              opacity: 0.09;
+            "></div>
+        <div class="blob" style="
+              width: 280px;
+              height: 280px;
+              bottom: -60px;
+              right: -50px;
+              background: #7c3aed;
+              opacity: 0.08;
+            "></div>
+      </div>
+      <div class="content">
+        <div class="reveal badge" style="
+              background: rgba(167, 139, 250, 0.15);
+              color: #a78bfa;
+              border: 1px solid rgba(167, 139, 250, 0.3);
+              margin-bottom: 8px;
+            ">
+          Classification
+        </div>
+        <h2 class="font-display reveal" style="
+              font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+              font-weight: 700;
+              background: linear-gradient(90deg, #a78bfa, #06b6d4);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              margin-bottom: 20px;
+            ">
+          Types of Large Language Models
+        </h2>
+        <div style="
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 16px;
+              margin-bottom: 16px;
+            ">
+          <div class="glass-card reveal" style="border-top: 3px solid #7c3aed">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">🔄</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 6px;
+                ">
+              Auto-Regressive
+            </div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+              Decoder-only. Generates text left-to-right, predicting the next
+              token.
+            </div>
+            <div style="
+                  margin-top: 10px;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 5px;
+                ">
+              <span class="badge" style="
+                    background: rgba(124, 58, 237, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">GPT-4o</span>
+              <span class="badge" style="
+                    background: rgba(124, 58, 237, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">Llama 3.1</span>
+              <span class="badge" style="
+                    background: rgba(124, 58, 237, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">Claude 3.5</span>
+            </div>
+          </div>
+          <div class="glass-card reveal" style="border-top: 3px solid #06b6d4">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">🔁</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #06b6d4;
+                  margin-bottom: 6px;
+                ">
+              Auto-Encoding
+            </div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+              Encoder-only. Bidirectional context for understanding tasks like
+              classification.
+            </div>
+            <div style="
+                  margin-top: 10px;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 5px;
+                ">
+              <span class="badge" style="
+                    background: rgba(6, 182, 212, 0.15);
+                    color: #06b6d4;
+                    font-size: 0.65rem;
+                  ">BERT</span>
+              <span class="badge" style="
+                    background: rgba(6, 182, 212, 0.15);
+                    color: #06b6d4;
+                    font-size: 0.65rem;
+                  ">RoBERTa</span>
+              <span class="badge" style="
+                    background: rgba(6, 182, 212, 0.15);
+                    color: #06b6d4;
+                    font-size: 0.65rem;
+                  ">DeBERTa</span>
+            </div>
+          </div>
+          <div class="glass-card reveal" style="border-top: 3px solid #a78bfa">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">🌿</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 6px;
+                ">
+              Mixture of Experts
+            </div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+              Scales parameters actively by routing tokens to specialized experts efficiently.
+            </div>
+            <div style="
+                  margin-top: 10px;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 5px;
+                ">
+              <span class="badge" style="
+                    background: rgba(167, 139, 250, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">Mixtral</span>
+              <span class="badge" style="
+                    background: rgba(167, 139, 250, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">DeepSeek-V3</span>
+              <span class="badge" style="
+                    background: rgba(167, 139, 250, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">Grok-2</span>
+            </div>
+          </div>
+        </div>
+        <div style="
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 16px;
+            ">
+          <div class="glass-card reveal" style="border-top: 3px solid #06b6d4">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">🌐</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #06b6d4;
+                  margin-bottom: 6px;
+                ">
+              Multimodal LLMs
+            </div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+              Process text + images, audio & video simultaneously.
+            </div>
+            <div style="
+                  margin-top: 10px;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 5px;
+                ">
+              <span class="badge" style="
+                    background: rgba(6, 182, 212, 0.15);
+                    color: #06b6d4;
+                    font-size: 0.65rem;
+                  ">GPT-4o</span>
+              <span class="badge" style="
+                    background: rgba(6, 182, 212, 0.15);
+                    color: #06b6d4;
+                    font-size: 0.65rem;
+                  ">Gemini 1.5</span>
+              <span class="badge" style="
+                    background: rgba(6, 182, 212, 0.15);
+                    color: #06b6d4;
+                    font-size: 0.65rem;
+                  ">Claude 3.5</span>
+            </div>
+          </div>
+          <div class="glass-card reveal" style="border-top: 3px solid #7c3aed">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">📱</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 6px;
+                ">
+              Small Lang Models
+            </div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+              Efficient computing algorithms optimized for edge devices and fast inference.
+            </div>
+            <div style="
+                  margin-top: 10px;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 5px;
+                ">
+              <span class="badge" style="
+                    background: rgba(124, 58, 237, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">Phi-3</span>
+              <span class="badge" style="
+                    background: rgba(124, 58, 237, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">Gemma 2</span>
+              <span class="badge" style="
+                    background: rgba(124, 58, 237, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">Llama 3 8B</span>
+            </div>
+          </div>
+          <div class="glass-card reveal" style="border-top: 3px solid #a78bfa">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">🧠</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 6px;
+                ">
+              Reasoning Models
+            </div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+              Trained using RL to think sequentially via chain-of-thought to solve hard problems.
+            </div>
+            <div style="
+                  margin-top: 10px;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 5px;
+                ">
+              <span class="badge" style="
+                    background: rgba(167, 139, 250, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">OpenAI o1</span>
+              <span class="badge" style="
+                    background: rgba(167, 139, 250, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">DeepSeek-R1</span>
+              <span class="badge" style="
+                    background: rgba(167, 139, 250, 0.15);
+                    color: #a78bfa;
+                    font-size: 0.65rem;
+                  ">QwQ</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: POPULAR MODELS -->
+    <div class="slide slide-4" data-slide="4">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 350px;
+              height: 350px;
+              top: -70px;
+              right: -70px;
+              background: #a78bfa;
+              opacity: 0.09;
+            "></div>
+        <div class="blob" style="
+              width: 240px;
+              height: 240px;
+              bottom: -50px;
+              left: -40px;
+              background: #06b6d4;
+              opacity: 0.07;
+            "></div>
+      </div>
+      <canvas class="particle-canvas-ambient" style="position: absolute; inset: 0; z-index: 1"></canvas>
+      <div class="content">
+        <div class="reveal badge" style="
+              background: rgba(6, 182, 212, 0.15);
+              color: #06b6d4;
+              border: 1px solid rgba(6, 182, 212, 0.3);
+              margin-bottom: 8px;
+            ">
+          Landscape
+        </div>
+        <h2 class="font-display reveal" style="
+              font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+              font-weight: 700;
+              background: linear-gradient(90deg, #06b6d4, #a78bfa);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              margin-bottom: 20px;
+            ">
+          Popular LLM Models
+        </h2>
+        <div style="
+              display: grid;
+              grid-template-columns: repeat(2, 1fr);
+              gap: 16px;
+            ">
+          <div class="glass-card reveal accent-border" style="display: flex; align-items: flex-start; gap: 14px">
+            <div style="font-size: 2rem; flex-shrink: 0">🟢</div>
+            <div>
+              <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 4px">
+                GPT-4 / ChatGPT
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                OpenAI's flagship. 1T+ params (est.), 32k context window,
+                multimodal (GPT-4V). Powers ChatGPT Plus.
+              </div>
+            </div>
+          </div>
+          <div class="glass-card reveal accent-border-2" style="display: flex; align-items: flex-start; gap: 14px">
+            <div style="font-size: 2rem; flex-shrink: 0">🦙</div>
+            <div>
+              <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 4px">
+                LLaMA 3 (Meta AI)
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                Open-source. 7B–405B params. Focused on data quality &
+                efficiency. Democratizes AI access.
+              </div>
+            </div>
+          </div>
+          <div class="glass-card reveal accent-border-3" style="display: flex; align-items: flex-start; gap: 14px">
+            <div style="font-size: 2rem; flex-shrink: 0">🌊</div>
+            <div>
+              <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 4px">
+                Google Gemini / PaLM
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                PaLM: 540B params (2022). Gemini Ultra: natively multimodal,
+                1M token context window.
+              </div>
+            </div>
+          </div>
+          <div class="glass-card reveal accent-border" style="display: flex; align-items: flex-start; gap: 14px">
+            <div style="font-size: 2rem; flex-shrink: 0">🔵</div>
+            <div>
+              <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 4px">
+                BERT (Google)
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                340M params bidirectional encoder. Still the gold standard for
+                classification & NER tasks.
+              </div>
+            </div>
+          </div>
+          <div class="glass-card reveal accent-border-2" style="display: flex; align-items: flex-start; gap: 14px">
+            <div style="font-size: 2rem; flex-shrink: 0">🌬️</div>
+            <div>
+              <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 4px">
+                Mistral / Mixtral
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                Sliding window attention, 7B model outperforms LLaMA2 13B. MoE
+                architecture for efficiency.
+              </div>
+            </div>
+          </div>
+          <div class="glass-card reveal accent-border-3" style="display: flex; align-items: flex-start; gap: 14px">
+            <div style="font-size: 2rem; flex-shrink: 0">🛡️</div>
+            <div>
+              <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 4px">
+                Claude (Anthropic)
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                Built with Constitutional AI for safety. Industry-leading 200k+ token context window and elite
+                reasoning.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: ADVANTAGES -->
+    <div class="slide slide-5" data-slide="5">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 420px;
+              height: 420px;
+              top: -100px;
+              right: -80px;
+              background: #7c3aed;
+              opacity: 0.1;
+            "></div>
+        <div class="blob" style="
+              width: 300px;
+              height: 300px;
+              bottom: -70px;
+              left: -50px;
+              background: #06b6d4;
+              opacity: 0.09;
+            "></div>
+      </div>
+      <div class="content">
+        <div class="reveal badge" style="
+              background: rgba(6, 182, 212, 0.15);
+              color: #06b6d4;
+              border: 1px solid rgba(6, 182, 212, 0.3);
+              margin-bottom: 8px;
+            ">
+          Strengths
+        </div>
+        <h2 class="font-display reveal" style="
+              font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+              font-weight: 700;
+              background: linear-gradient(90deg, #06b6d4, #a78bfa);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              margin-bottom: 20px;
+            ">
+          Advantages of LLMs
+        </h2>
+        <div style="
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 14px;
+              margin-bottom: 14px;
+            ">
+          <div class="glass-card reveal" style="text-align: center">
+            <div style="font-size: 2rem; margin-bottom: 8px">🎯</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #06b6d4;
+                  margin-bottom: 5px;
+                ">
+              Versatility
+            </div>
+            <div style="font-size: 0.77rem; color: #718096; line-height: 1.5">
+              One model handles translation, coding, summarization, Q&A —
+              eliminating task-specific models.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center">
+            <div style="font-size: 2rem; margin-bottom: 8px">⚡</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 5px;
+                ">
+              Efficiency
+            </div>
+            <div style="font-size: 0.77rem; color: #718096; line-height: 1.5">
+              Automates routine tasks, saving employees 30–40% of time on
+              documentation and research.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center">
+            <div style="font-size: 2rem; margin-bottom: 8px">🔧</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #7c3aed;
+                  margin-bottom: 5px;
+                ">
+              Adaptability
+            </div>
+            <div style="font-size: 0.77rem; color: #718096; line-height: 1.5">
+              Fine-tuned on domain-specific data to build specialized models
+              for legal, medical, or finance use.
+            </div>
+          </div>
+        </div>
+        <div style="
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 14px;
+            ">
+          <div class="glass-card reveal" style="text-align: center">
+            <div style="font-size: 2rem; margin-bottom: 8px">💬</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #06b6d4;
+                  margin-bottom: 5px;
+                ">
+              Natural Interaction
+            </div>
+            <div style="font-size: 0.77rem; color: #718096; line-height: 1.5">
+              Conversational UI accessible to non-technical users. No
+              specialized query language required.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center">
+            <div style="font-size: 2rem; margin-bottom: 8px">📚</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 5px;
+                ">
+              World Knowledge
+            </div>
+            <div style="font-size: 0.77rem; color: #718096; line-height: 1.5">
+              Encode vast knowledge from petabytes of text — encyclopedic
+              breadth across all domains.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center">
+            <div style="font-size: 2rem; margin-bottom: 8px">🚀</div>
+            <div style="
+                  font-size: 0.88rem;
+                  font-weight: 700;
+                  color: #7c3aed;
+                  margin-bottom: 5px;
+                ">
+              Rapid Deployment
+            </div>
+            <div style="font-size: 0.77rem; color: #718096; line-height: 1.5">
+              Pre-trained foundation means 80% faster development vs. building
+              models from scratch.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6: DISADVANTAGES -->
+    <div class="slide slide-6" data-slide="6">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 380px;
+              height: 380px;
+              top: -80px;
+              left: -80px;
+              background: #a78bfa;
+              opacity: 0.09;
+            "></div>
+        <div class="blob" style="
+              width: 260px;
+              height: 260px;
+              bottom: -60px;
+              right: -40px;
+              background: #7c3aed;
+              opacity: 0.08;
+            "></div>
+      </div>
+      <div class="content">
+        <div class="reveal badge" style="
+              background: rgba(239, 68, 68, 0.15);
+              color: #f87171;
+              border: 1px solid rgba(239, 68, 68, 0.3);
+              margin-bottom: 8px;
+            ">
+          Weaknesses
+        </div>
+        <h2 class="font-display reveal" style="
+              font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+              font-weight: 700;
+              background: linear-gradient(90deg, #f87171, #a78bfa);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              margin-bottom: 20px;
+            ">
+          Disadvantages of LLMs
+        </h2>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div class="glass-card reveal" style="
+                border-left: 4px solid #f87171;
+                display: flex;
+                align-items: flex-start;
+                gap: 14px;
+              ">
+            <div style="font-size: 1.8rem; flex-shrink: 0">💰</div>
+            <div>
+              <div style="font-weight: 700; color: #f87171; margin-bottom: 3px">
+                Enormous Training & Operational Costs
+              </div>
+              <div style="font-size: 0.82rem; color: #718096; line-height: 1.6">
+                Training GPT-4 cost an estimated
+                <strong style="color: #e2e8f0">$100M+</strong> in compute.
+                Running large LLMs requires hundreds of A100/H100 GPUs —
+                prohibitive for most organizations.
+              </div>
+            </div>
+          </div>
+          <div class="glass-card reveal" style="
+                border-left: 4px solid #fb923c;
+                display: flex;
+                align-items: flex-start;
+                gap: 14px;
+              ">
+            <div style="font-size: 1.8rem; flex-shrink: 0">🌫️</div>
+            <div>
+              <div style="font-weight: 700; color: #fb923c; margin-bottom: 3px">
+                Hallucinations & Factual Errors
+              </div>
+              <div style="font-size: 0.82rem; color: #718096; line-height: 1.6">
+                LLMs generate
+                <strong style="color: #e2e8f0">plausible-sounding but incorrect facts</strong>
+                — studies show hallucination rates of 3–27% depending on task.
+                Critical for high-stakes domains.
+              </div>
+            </div>
+          </div>
+          <div class="glass-card reveal" style="
+                border-left: 4px solid #fbbf24;
+                display: flex;
+                align-items: flex-start;
+                gap: 14px;
+              ">
+            <div style="font-size: 1.8rem; flex-shrink: 0">⚖️</div>
+            <div>
+              <div style="font-weight: 700; color: #fbbf24; margin-bottom: 3px">
+                Bias in Training Data
+              </div>
+              <div style="font-size: 0.82rem; color: #718096; line-height: 1.6">
+                Models
+                <strong style="color: #e2e8f0">inherit social, cultural, and political biases</strong>
+                from their training data. Can generate discriminatory or
+                harmful content without proper guardrails.
+              </div>
+            </div>
+          </div>
+          <div class="glass-card reveal" style="
+                border-left: 4px solid #a78bfa;
+                display: flex;
+                align-items: flex-start;
+                gap: 14px;
+              ">
+            <div style="font-size: 1.8rem; flex-shrink: 0">🔒</div>
+            <div>
+              <div style="font-weight: 700; color: #a78bfa; margin-bottom: 3px">
+                Limited Controllability & Black-Box Nature
+              </div>
+              <div style="font-size: 0.82rem; color: #718096; line-height: 1.6">
+                Difficult to steer responses in a specific, consistent
+                direction. Lack of transparency makes
+                <strong style="color: #e2e8f0">debugging outputs complex</strong>
+                in production environments.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 7: USE CASES -->
+    <div class="slide slide-7" data-slide="7">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 400px;
+              height: 400px;
+              top: -90px;
+              right: -70px;
+              background: #06b6d4;
+              opacity: 0.1;
+            "></div>
+        <div class="blob" style="
+              width: 280px;
+              height: 280px;
+              bottom: -60px;
+              left: -50px;
+              background: #7c3aed;
+              opacity: 0.08;
+            "></div>
+      </div>
+      <canvas class="particle-canvas-ambient" style="position: absolute; inset: 0; z-index: 1"></canvas>
+      <div class="content">
+        <div class="reveal badge" style="
+              background: rgba(124, 58, 237, 0.15);
+              color: #a78bfa;
+              border: 1px solid rgba(124, 58, 237, 0.3);
+              margin-bottom: 8px;
+            ">
+          Applications
+        </div>
+        <h2 class="font-display reveal" style="
+              font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+              font-weight: 700;
+              background: linear-gradient(90deg, #a78bfa, #06b6d4);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              margin-bottom: 20px;
+            ">
+          Real-World Use Cases
+        </h2>
+        <div style="
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              gap: 12px;
+            ">
+          <div class="glass-card reveal" style="text-align: center; padding: 1.2rem">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">💼</div>
+            <div style="
+                  font-size: 0.82rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 5px;
+                ">
+              Enterprise AI
+            </div>
+            <div style="font-size: 0.72rem; color: #718096; line-height: 1.5">
+              Document summarization, internal chatbots, auto-reporting & data
+              extraction from PDFs.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center; padding: 1.2rem">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">💻</div>
+            <div style="
+                  font-size: 0.82rem;
+                  font-weight: 700;
+                  color: #06b6d4;
+                  margin-bottom: 5px;
+                ">
+              Code Generation
+            </div>
+            <div style="font-size: 0.72rem; color: #718096; line-height: 1.5">
+              GitHub Copilot writes 46% of code on enabled repos. Debugging,
+              refactoring & documentation.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center; padding: 1.2rem">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">🏥</div>
+            <div style="
+                  font-size: 0.82rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 5px;
+                ">
+              Healthcare
+            </div>
+            <div style="font-size: 0.72rem; color: #718096; line-height: 1.5">
+              Clinical note summarization, drug research synthesis, patient
+              Q&A and medical coding.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center; padding: 1.2rem">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">⚖️</div>
+            <div style="
+                  font-size: 0.82rem;
+                  font-weight: 700;
+                  color: #06b6d4;
+                  margin-bottom: 5px;
+                ">
+              Legal & Finance
+            </div>
+            <div style="font-size: 0.72rem; color: #718096; line-height: 1.5">
+              Contract analysis, compliance checks, risk summaries and
+              financial report generation.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center; padding: 1.2rem">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">📚</div>
+            <div style="
+                  font-size: 0.82rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 5px;
+                ">
+              Education
+            </div>
+            <div style="font-size: 0.72rem; color: #718096; line-height: 1.5">
+              Personalized tutoring, essay feedback, curriculum design &
+              adaptive learning systems.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center; padding: 1.2rem">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">🔍</div>
+            <div style="
+                  font-size: 0.82rem;
+                  font-weight: 700;
+                  color: #06b6d4;
+                  margin-bottom: 5px;
+                ">
+              Search & RAG
+            </div>
+            <div style="font-size: 0.72rem; color: #718096; line-height: 1.5">
+              Retrieval-Augmented Generation for accurate search over private
+              knowledge bases.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center; padding: 1.2rem">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">🌏</div>
+            <div style="
+                  font-size: 0.82rem;
+                  font-weight: 700;
+                  color: #a78bfa;
+                  margin-bottom: 5px;
+                ">
+              Translation
+            </div>
+            <div style="font-size: 0.72rem; color: #718096; line-height: 1.5">
+              Real-time multilingual translation across 100+ languages with
+              cultural nuance preservation.
+            </div>
+          </div>
+          <div class="glass-card reveal" style="text-align: center; padding: 1.2rem">
+            <div style="font-size: 1.8rem; margin-bottom: 8px">🤖</div>
+            <div style="
+                  font-size: 0.82rem;
+                  font-weight: 700;
+                  color: #06b6d4;
+                  margin-bottom: 5px;
+                ">
+              Agentic AI
+            </div>
+            <div style="font-size: 0.72rem; color: #718096; line-height: 1.5">
+              LLM-powered agents plan, reason, and execute multi-step tasks
+              via tool use and APIs.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 8: CHALLENGES -->
+    <div class="slide slide-8" data-slide="8">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 360px;
+              height: 360px;
+              top: -80px;
+              right: -70px;
+              background: #7c3aed;
+              opacity: 0.09;
+            "></div>
+        <div class="blob" style="
+              width: 280px;
+              height: 280px;
+              bottom: -60px;
+              left: -40px;
+              background: #a78bfa;
+              opacity: 0.08;
+            "></div>
+      </div>
+      <div class="content">
+        <div class="reveal badge" style="
+              background: rgba(251, 146, 60, 0.15);
+              color: #fb923c;
+              border: 1px solid rgba(251, 146, 60, 0.3);
+              margin-bottom: 8px;
+            ">
+          Challenges
+        </div>
+        <h2 class="font-display reveal" style="
+              font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+              font-weight: 700;
+              background: linear-gradient(90deg, #fb923c, #a78bfa);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              margin-bottom: 20px;
+            ">
+          Key Challenges of LLMs
+        </h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div class="glass-card reveal" style="border-left: 4px solid #fb923c">
+              <div style="
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                    color: #fb923c;
+                    margin-bottom: 4px;
+                  ">
+                🌍 Environmental Impact
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                Training GPT-3 emitted ~552 tonnes of CO₂. Inference at scale
+                consumes significant electricity — sustainability is a growing
+                concern across the industry.
+              </div>
+            </div>
+            <div class="glass-card reveal" style="border-left: 4px solid #fbbf24">
+              <div style="
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                    color: #fbbf24;
+                    margin-bottom: 4px;
+                  ">
+                🔐 Data Privacy & Security
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                Models may memorize training data, leaking PII. Processing
+                sensitive data through third-party APIs creates compliance
+                risks (GDPR, HIPAA).
+              </div>
+            </div>
+            <div class="glass-card reveal" style="border-left: 4px solid #f87171">
+              <div style="
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                    color: #f87171;
+                    margin-bottom: 4px;
+                  ">
+                🛡️ Safety & Misuse
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                LLMs can generate misinformation, deepfakes, phishing content,
+                or assist in creating harmful code — requiring robust
+                alignment and safety measures.
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div class="glass-card reveal" style="border-left: 4px solid #a78bfa">
+              <div style="
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                    color: #a78bfa;
+                    margin-bottom: 4px;
+                  ">
+                🧩 Reasoning & Logic Gaps
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                LLMs struggle with multi-step mathematical reasoning and fail
+                on novel logical problems not seen in training —
+                pattern-matching, not true reasoning.
+              </div>
+            </div>
+            <div class="glass-card reveal" style="border-left: 4px solid #06b6d4">
+              <div style="
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                    color: #06b6d4;
+                    margin-bottom: 4px;
+                  ">
+                📏 Evaluation Difficulty
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                No universal benchmark captures all LLM capabilities. Models
+                score high on benchmarks while failing in deployment —
+                evaluation remains an open research problem.
+              </div>
+            </div>
+            <div class="glass-card reveal" style="border-left: 4px solid #7c3aed">
+              <div style="
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                    color: #7c3aed;
+                    margin-bottom: 4px;
+                  ">
+                🏗️ Integration Complexity
+              </div>
+              <div style="font-size: 0.78rem; color: #718096; line-height: 1.6">
+                Production deployment requires orchestration (LangChain,
+                LangGraph), vector databases, monitoring, and continuous
+                prompt engineering — far beyond a simple API call.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 9: LIMITATIONS -->
+    <div class="slide slide-9" data-slide="9">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 400px;
+              height: 400px;
+              top: -90px;
+              left: -80px;
+              background: #06b6d4;
+              opacity: 0.09;
+            "></div>
+        <div class="blob" style="
+              width: 280px;
+              height: 280px;
+              bottom: -60px;
+              right: -50px;
+              background: #7c3aed;
+              opacity: 0.08;
+            "></div>
+      </div>
+      <div class="content">
+        <div class="reveal badge" style="
+              background: rgba(248, 113, 113, 0.15);
+              color: #f87171;
+              border: 1px solid rgba(248, 113, 113, 0.3);
+              margin-bottom: 8px;
+            ">
+          Limitations
+        </div>
+        <h2 class="font-display reveal" style="
+              font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+              font-weight: 700;
+              background: linear-gradient(90deg, #f87171, #06b6d4);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              margin-bottom: 20px;
+            ">
+          Core Limitations of LLMs
+        </h2>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+          <!-- Card 1 -->
+          <div class="glass-card reveal" style="border-top: 3px solid #f87171; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem;">
+            <div style="font-size: 2.2rem; margin-bottom: 12px; animation: float 4s ease-in-out infinite;">📅</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-bottom: 8px;">Knowledge Cutoff</div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6;">
+              Training data has a fixed cutoff date — models are unaware of recent events or product releases without RAG or real-time tools.
+            </div>
+          </div>
+          
+          <!-- Card 2 -->
+          <div class="glass-card reveal" style="border-top: 3px solid #fb923c; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem; transition-delay: 0.1s;">
+            <div style="font-size: 2.2rem; margin-bottom: 12px; animation: float 4s ease-in-out infinite 0.5s;">🪟</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-bottom: 8px;">Context Window Constraints</div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6;">
+              Despite 1M+ token windows, long contexts degrade accuracy. The "lost-in-the-middle" phenomenon causes key info to be forgotten.
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="glass-card reveal" style="border-top: 3px solid #a78bfa; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem; transition-delay: 0.2s;">
+            <div style="font-size: 2.2rem; margin-bottom: 12px; animation: float 4s ease-in-out infinite 1s;">🔢</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-bottom: 8px;">Mathematical Weakness</div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6;">
+              LLMs predict tokens natively—they don't compute natively. Complex arithmetic fails without external code interpreters or tools.
+            </div>
+          </div>
+
+          <!-- Card 4 -->
+          <div class="glass-card reveal" style="border-top: 3px solid #06b6d4; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem; transition-delay: 0.3s;">
+            <div style="font-size: 2.2rem; margin-bottom: 12px; animation: float 4s ease-in-out infinite 1.5s;">🎭</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-bottom: 8px;">No True Understanding</div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6;">
+              They are sophisticated pattern-matchers lacking grounded, real-world understanding, common sense, and strict causal reasoning.
+            </div>
+          </div>
+
+          <!-- Card 5 -->
+          <div class="glass-card reveal" style="border-top: 3px solid #f87171; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem; transition-delay: 0.4s;">
+            <div style="font-size: 2.2rem; margin-bottom: 12px; animation: float 4s ease-in-out infinite 2s;">💾</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-bottom: 8px;">No Persistent Memory</div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6;">
+              Standard LLMs are completely stateless. Each session starts fresh unless memory pipelines are explicitly added.
+            </div>
+          </div>
+
+          <!-- Card 6 -->
+          <div class="glass-card reveal" style="border-top: 3px solid #7c3aed; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem; transition-delay: 0.5s;">
+            <div style="font-size: 2.2rem; margin-bottom: 12px; animation: float 4s ease-in-out infinite 2.5s;">🌀</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-bottom: 8px;">Inconsistency & Sensitivity</div>
+            <div style="font-size: 0.78rem; color: #718096; line-height: 1.6;">
+              Outputs vary drastically with minor prompt changes. The same question phrased differently can yield contradictory answers.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 10: THANK YOU -->
+    <div class="slide slide-10" data-slide="10">
+      <div class="gradient-mesh">
+        <div class="blob" style="
+              width: 550px;
+              height: 550px;
+              top: -130px;
+              right: -100px;
+              background: #7c3aed;
+              opacity: 0.15;
+            "></div>
+        <div class="blob" style="
+              width: 360px;
+              height: 360px;
+              bottom: -80px;
+              left: -60px;
+              background: #06b6d4;
+              opacity: 0.12;
+            "></div>
+        <div class="blob" style="
+              width: 240px;
+              height: 240px;
+              top: 40%;
+              left: 15%;
+              background: #a78bfa;
+              opacity: 0.1;
+            "></div>
+      </div>
+      <canvas class="particle-canvas" style="position: absolute; inset: 0; z-index: 1"></canvas>
+      <div class="content text-center">
+        <div style="font-size: 80px; animation: float 3s ease-in-out infinite" class="reveal">
+          ✨
+        </div>
+        <h1 class="font-display reveal glow-pulse" style="
+              font-size: clamp(2.5rem, 6vw, 4.5rem);
+              font-weight: 900;
+              background: linear-gradient(135deg, #a78bfa, #06b6d4, #7c3aed);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              background-clip: text;
+              line-height: 1.15;
+              margin-bottom: 14px;
+            ">
+          The Future is<br />Language
+        </h1>
+        <p class="reveal" style="
+              font-size: 1rem;
+              color: #718096;
+              letter-spacing: 5px;
+              text-transform: uppercase;
+              margin-bottom: 28px;
+            ">
+          LLMs are reshaping how we interact with AI
+        </p>
+        <div class="reveal" style="
+              display: flex;
+              justify-content: center;
+              gap: 12px;
+              flex-wrap: wrap;
+            ">
+          <span class="badge" style="
+                background: rgba(124, 58, 237, 0.2);
+                color: #a78bfa;
+                border: 1px solid rgba(124, 58, 237, 0.4);
+                font-size: 0.78rem;
+                padding: 6px 16px;
+              ">Transformers</span>
+          <span class="badge" style="
+                background: rgba(6, 182, 212, 0.2);
+                color: #06b6d4;
+                border: 1px solid rgba(6, 182, 212, 0.4);
+                font-size: 0.78rem;
+                padding: 6px 16px;
+              ">Self-Attention</span>
+          <span class="badge" style="
+                background: rgba(167, 139, 250, 0.2);
+                color: #a78bfa;
+                border: 1px solid rgba(167, 139, 250, 0.4);
+                font-size: 0.78rem;
+                padding: 6px 16px;
+              ">Fine-Tuning</span>
+          <span class="badge" style="
+                background: rgba(124, 58, 237, 0.2);
+                color: #a78bfa;
+                border: 1px solid rgba(124, 58, 237, 0.4);
+                font-size: 0.78rem;
+                padding: 6px 16px;
+              ">RAG</span>
+          <span class="badge" style="
+                background: rgba(6, 182, 212, 0.2);
+                color: #06b6d4;
+                border: 1px solid rgba(6, 182, 212, 0.4);
+                font-size: 0.78rem;
+                padding: 6px 16px;
+              ">RLHF</span>
+          <span class="badge" style="
+                background: rgba(167, 139, 250, 0.2);
+                color: #a78bfa;
+                border: 1px solid rgba(167, 139, 250, 0.4);
+                font-size: 0.78rem;
+                padding: 6px 16px;
+              ">Agentic AI</span>
+        </div>
+        <div class="reveal" style="
+              margin-top: 28px;
+              padding: 16px 24px;
+              background: rgba(255, 255, 255, 0.04);
+              border: 1px solid rgba(255, 255, 255, 0.09);
+              border-radius: 12px;
+              display: inline-block;
+            ">
+          <p style="font-size: 0.85rem; color: #a0aec0; font-style: italic">
+            "Language is the most powerful technology humans have ever
+            invented.<br />LLMs are making it programmable."
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION -->
+  <div class="nav-controls">
+    <button class="nav-btn" onclick="changeSlide(-1)">&#8249;</button>
+    <div class="slide-dots" id="dots"></div>
+    <button class="nav-btn" onclick="changeSlide(1)">&#8250;</button>
+    <span class="slide-counter" id="counter">1 / 10</span>
+  </div>
+
+  <script>
+    let current = 1;
+    const total = document.querySelectorAll(".slide").length;
+    const dotsContainer = document.getElementById("dots");
+    const counter = document.getElementById("counter");
+    for (let i = 1; i <= total; i++) {
+      const dot = document.createElement("div");
+      dot.className = "dot" + (i === 1 ? " active" : "");
+      dot.onclick = () => goToSlide(i);
+      dotsContainer.appendChild(dot);
+    }
+    function goToSlide(n) {
+      const prev = document.querySelector(".slide.active");
+      const next = document.querySelector(`.slide[data-slide="${n}"]`);
+      if (prev) prev.classList.remove("active");
+      if (next) {
+        next.classList.add("active");
+        animateSlide(next);
+      }
+      current = n;
+      updateNav();
+    }
+    function changeSlide(dir) {
+      let next = current + dir;
+      if (next < 1) next = total;
+      if (next > total) next = 1;
+      goToSlide(next);
+    }
+    function updateNav() {
+      document
+        .querySelectorAll(".dot")
+        .forEach((d, i) => d.classList.toggle("active", i + 1 === current));
+      counter.textContent = current + " / " + total;
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        changeSlide(1);
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        changeSlide(-1);
+      }
+    });
+    let touchStartX = 0;
+    document.addEventListener("touchstart", (e) => {
+      touchStartX = e.touches[0].clientX;
+    });
+    document.addEventListener("touchend", (e) => {
+      const diff = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 50) changeSlide(diff > 0 ? 1 : -1);
+    });
+
+    function animateSlide(slide) {
+      slide.querySelectorAll(".reveal").forEach((el, i) => {
+        el.style.transition = "none";
+        el.style.opacity = "0";
+        el.style.transform = "translateY(20px)";
+        el.offsetHeight;
+        const delay = i * 0.08;
+        el.style.transition = `opacity 0.35s ease ${delay}s, transform 0.35s ease ${delay}s`;
+        el.style.opacity = "1";
+        el.style.transform = "translateY(0px)";
+      });
+      animateSlideEffects(slide);
+    }
+
+    function animateSlideEffects(slide) {
+      slide.querySelectorAll("[data-count]:not(.counted)").forEach((el) => {
+        el.classList.add("counted");
+        const target = parseInt(el.dataset.count);
+        const suffix = el.dataset.suffix || "",
+          prefix = el.dataset.prefix || "";
+        let cur = 0;
+        const step = target / 40;
+        const timer = setInterval(() => {
+          cur += step;
+          if (cur >= target) {
+            cur = target;
+            clearInterval(timer);
+          }
+          el.textContent = prefix + Math.round(cur).toLocaleString() + suffix;
+        }, 30);
+      });
+      slide
+        .querySelectorAll(".bar-fill:not(.fill-init)")
+        .forEach((bar, i) => {
+          bar.classList.add("fill-init");
+          bar.style.width = "0%";
+          bar.style.transition = `width 0.7s ease ${i * 0.12}s`;
+          bar.offsetHeight;
+          bar.style.width = bar.dataset.width + "%";
+        });
+    }
+
+    document.addEventListener("mousemove", (e) => {
+      const spotlight = document.querySelector(".mouse-spotlight");
+      if (spotlight)
+        spotlight.style.background = `radial-gradient(600px circle at ${e.clientX}px ${e.clientY}px, rgba(124,58,237,0.07), transparent 40%)`;
+    });
+
+    window.initParticles = function (canvas, options) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      const interactive = options.interactive !== false;
+      const count = options.count || (interactive ? 55 : 18);
+      let mx = -1000,
+        my = -1000;
+      const particles = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
+        size: Math.random() * 2.5 + 0.8,
+        alpha: Math.random() * 0.3 + 0.1,
+      }));
+      if (interactive) {
+        canvas.addEventListener("mousemove", (e) => {
+          const r = canvas.getBoundingClientRect();
+          mx = e.clientX - r.left;
+          my = e.clientY - r.top;
+        });
+        canvas.addEventListener("mouseleave", () => {
+          mx = -1000;
+          my = -1000;
+        });
+      }
+      (function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((p) => {
+          if (interactive) {
+            const dx = p.x - mx,
+              dy = p.y - my,
+              dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 120) {
+              const f = ((120 - dist) / 120) * 2;
+              p.vx += (dx / dist) * f * 0.1;
+              p.vy += (dy / dist) * f * 0.1;
+            }
+          }
+          p.vx *= 0.98;
+          p.vy *= 0.98;
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0) p.x = canvas.width;
+          if (p.x > canvas.width) p.x = 0;
+          if (p.y < 0) p.y = canvas.height;
+          if (p.y > canvas.height) p.y = 0;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(124,58,237,${p.alpha})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(animate);
+      })();
+    };
+    document
+      .querySelectorAll(".particle-canvas")
+      .forEach((c) =>
+        window.initParticles(c, { interactive: true, count: 55 }),
+      );
+    document
+      .querySelectorAll(".particle-canvas-ambient")
+      .forEach((c) =>
+        window.initParticles(c, { interactive: false, count: 18 }),
+      );
+    try {
+      animateSlide(document.querySelector(".slide.active"));
+    } catch (e) {
+      console.warn(e);
+    }
+  </script>
+</body>
+
+</html>
